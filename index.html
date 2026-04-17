@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>中文學習遊戲</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f7f7f7;
+  margin: 0;
+  text-align: center;
+}
+.container {
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background: #ddd;
+  border-radius: 5px;
+  margin-bottom: 20px;
+}
+.progress {
+  height: 10px;
+  background: #4caf50;
+  width: 0%;
+}
+.question {
+  font-size: 22px;
+  margin: 20px 0;
+}
+button {
+  width: 100%;
+  padding: 18px;
+  margin: 10px 0;
+  font-size: 18px;
+  border: none;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+.correct-icon {
+  font-size: 40px;
+  color: green;
+}
+.wrong {
+  color: red;
+  font-size: 18px;
+}
+.hidden {
+  display: none;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<div class="progress-bar">
+  <div class="progress" id="progress"></div>
+</div>
+
+<div id="quiz">
+  <div class="question" id="question"></div>
+  <button onclick="selectAnswer(0)" id="btn0"></button>
+  <button onclick="selectAnswer(1)" id="btn1"></button>
+  <div id="feedback"></div>
+</div>
+
+<div id="result" class="hidden">
+  <h2 id="score"></h2>
+  <div id="review"></div>
+</div>
+
+</div>
+
+<script>
+const questions = [
+{q:"他跟老師說的中文，你＿＿嗎？", options:["聽懂了","看了"], answer:0},
+{q:"那些資料我得再看看，昨天我＿＿。", options:["沒看懂","聽懂了"], answer:0},
+{q:"那個法國電影，你＿＿沒有？", options:["看懂","看過"], answer:0},
+{q:"這份合約有點複雜，我看了好幾次才＿＿。", options:["看懂","聽懂了"], answer:0},
+{q:"音樂太吵了，我＿＿。", options:["聽不見","聽懂了"], answer:0},
+{q:"那幾個外國人說的英文你＿＿嗎？", options:["沒看懂","聽得懂"], answer:1},
+{q:"我學過幾年英文，他們說的我應該＿＿。", options:["聽了","聽得懂"], answer:1},
+{q:"現在已經三點了，早上六點你＿＿嗎？", options:["起得來","想起來"], answer:0},
+{q:"我好像在哪裡看過那位太極拳師父，可是我＿＿。", options:["想起來","想不起來"], answer:1},
+{q:"你的垃圾那麼多，桶子那麼小，＿＿嗎？", options:["放得下","聽得懂"], answer:0},
+{q:"桌上的菜太多了，我＿＿。", options:["吃不了","拿不了"], answer:0},
+{q:"媽媽，你不需要給我那麼多錢，我＿＿。", options:["夠用了","拿不了"], answer:0},
+{q:"我們走路去學校，20分鐘＿＿嗎？", options:["沒看懂","到得了"], answer:1},
+{q:"我的作業還沒做完，你們去吃飯吧，我＿＿。", options:["走不了","到得了"], answer:0},
+{q:"天氣太熱了，＿＿我吃不下飯。", options:["熱得","走得"], answer:0},
+{q:"老師說話＿＿太快了，大家都聽不懂。", options:["說得","走得"], answer:0},
+{q:"那間餐廳的菜好難吃，＿＿我都吃不下了。", options:["難吃得","吃了"], answer:0},
+{q:"你是不是＿＿走不了了。", options:["累得","走了"], answer:0},
+{q:"今天考試拿到一百分，我＿＿大叫。", options:["高興得","懂了"], answer:0},
+{q:"東西那麼多，你＿＿嗎？", options:["吃得了","拿得了"], answer:1}
+];
+
+let current = 0;
+let score = 0;
+let shuffled = questions.sort(()=>Math.random()-0.5);
+let wrongList = [];
+
+function speak(text) {
+  let u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-TW";
+  u.rate = 0.8;
+  speechSynthesis.speak(u);
+}
+
+function loadQuestion() {
+  let q = shuffled[current];
+  document.getElementById("feedback").innerHTML = "";
+  document.getElementById("question").innerText = q.q;
+  document.getElementById("btn0").innerText = q.options[0];
+  document.getElementById("btn1").innerText = q.options[1];
+
+  document.getElementById("progress").style.width = ((current)/20)*100 + "%";
+
+  speak(q.q); // 🔊唸題目
+}
+
+function selectAnswer(i) {
+  let q = shuffled[current];
+  let correctText = q.q.replace("＿＿", q.options[q.answer]);
+
+  if (i === q.answer) {
+    score++;
+    document.getElementById("feedback").innerHTML =
+      "<div class='correct-icon'>⭕️</div>";
+
+    setTimeout(next, 1000);
+
+  } else {
+    document.getElementById("feedback").innerHTML =
+      "<div class='wrong'>正確句子：" + correctText + "</div>";
+
+    speak(correctText);
+
+    wrongList.push(correctText);
+
+    setTimeout(next, 5000);
+  }
+}
+
+function next() {
+  current++;
+  if (current < 20) {
+    loadQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("quiz").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  document.getElementById("score").innerText =
+    "你的分數：" + score + " / 20";
+
+  let html = "<h3>錯誤題目：</h3>";
+
+  if (wrongList.length === 0) {
+    html += "<p>全部答對 🎉</p>";
+  } else {
+    wrongList.forEach(w=>{
+      html += "<p>" + w + "</p>";
+    });
+  }
+
+  document.getElementById("review").innerHTML = html;
+}
+
+loadQuestion();
+</script>
+
+</body>
+</html>
